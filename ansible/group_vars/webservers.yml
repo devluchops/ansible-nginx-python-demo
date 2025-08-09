@@ -1,0 +1,15 @@
+---
+# Variables para el grupo webservers
+app_name: python-hola-mundo
+app_port: 8080
+nginx_port: 80
+
+# Configuración de Nginx
+nginx_user: www-data
+nginx_worker_processes: auto
+nginx_worker_connections: 1024
+nginx_keepalive_timeout: 65
+nginx_client_max_body_size: 1m
+
+# Configuración de Docker
+docker_compose_version: "1.29.2"

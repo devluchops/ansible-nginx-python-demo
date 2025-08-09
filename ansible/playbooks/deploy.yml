@@ -1,0 +1,78 @@
+---
+- name: Deploy Python App with Nginx in Docker
+  hosts: webservers
+  become: no
+  vars:
+    app_name: python-hola-mundo
+    app_port: 8080
+    nginx_port: 80
+
+  tasks:
+    - name: Check if Docker is installed
+      command: docker --version
+      register: docker_check
+      failed_when: false
+      changed_when: false
+
+    - name: Check if Docker Compose is installed
+      command: docker compose version
+      register: docker_compose_check
+      failed_when: false
+      changed_when: false
+
+    - name: Display Docker installation message
+      debug:
+        msg: "Docker is required. Install with: brew install docker docker-compose (macOS) or apt install docker.io docker-compose (Linux)"
+      when: docker_check.rc != 0 or docker_compose_check.rc != 0
+
+    - name: Fail if Docker is not installed
+      fail:
+        msg: "Docker and Docker Compose must be installed"
+      when: docker_check.rc != 0 or docker_compose_check.rc != 0
+
+    - name: Remove existing deployment directory
+      file:
+        path: "{{ ansible_env.HOME }}/{{ app_name }}"
+        state: absent
+
+    - name: Create application directory
+      file:
+        path: "{{ ansible_env.HOME }}/{{ app_name }}"
+        state: directory
+        mode: '0755'
+
+    - name: Create nginx config directory
+      file:
+        path: "{{ ansible_env.HOME }}/{{ app_name }}/nginx"
+        state: directory
+        mode: '0755'
+
+    - name: Create app directory
+      file:
+        path: "{{ ansible_env.HOME }}/{{ app_name }}/app"
+        state: directory
+        mode: '0755'
+
+    - name: Generate nginx site configuration from template
+      template:
+        src: ../roles/nginx/templates/python-app.conf.j2
+        dest: "{{ ansible_env.HOME }}/{{ app_name }}/nginx/default.conf"
+        mode: '0644'
+
+    - name: Copy application files
+      copy:
+        src: "{{ playbook_dir }}/../../app/"
+        dest: "{{ ansible_env.HOME }}/{{ app_name }}/app/"
+        mode: '0644'
+
+    - name: Copy docker-compose file
+      copy:
+        src: "{{ playbook_dir }}/../../docker-compose.yml"
+        dest: "{{ ansible_env.HOME }}/{{ app_name }}/docker-compose.yml"
+        mode: '0644'
+
+    - name: Build and start Docker containers
+      community.docker.docker_compose_v2:
+        project_src: "{{ ansible_env.HOME }}/{{ app_name }}"
+        state: present
+        pull: always

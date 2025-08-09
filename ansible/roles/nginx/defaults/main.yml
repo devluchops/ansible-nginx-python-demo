@@ -1,0 +1,10 @@
+---
+nginx_user: www-data
+nginx_worker_processes: auto
+nginx_worker_connections: 1024
+nginx_keepalive_timeout: 65
+nginx_client_max_body_size: 1m
+
+app_name: python-hola-mundo
+app_port: 5000
+nginx_port: 80
